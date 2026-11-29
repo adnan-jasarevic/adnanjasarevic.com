@@ -86,6 +86,7 @@ type API struct {
 	adminURL       string
 	secureCookies  bool
 	contactLimiter *rateLimiter
+	cache          publicCache
 	background     sync.WaitGroup
 }
 

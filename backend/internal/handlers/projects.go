@@ -8,14 +8,17 @@ import (
 )
 
 func (a *API) listProjects(w http.ResponseWriter, r *http.Request) {
-	projects, err := a.db.ListPublishedProjects(r.Context())
+	projects, err := loadCached(&a.cache, &a.cache.projects, func() ([]store.Project, error) {
+		projects, err := a.db.ListPublishedProjects(r.Context())
+		if projects == nil {
+			projects = []store.Project{}
+		}
+		return projects, err
+	})
 	if err != nil {
 		log.Printf("list projects: %v", err)
 		writeError(w, http.StatusInternalServerError, "could not load projects")
 		return
-	}
-	if projects == nil {
-		projects = []store.Project{}
 	}
 	writeJSON(w, http.StatusOK, projects)
 }
