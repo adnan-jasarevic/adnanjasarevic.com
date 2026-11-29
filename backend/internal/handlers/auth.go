@@ -162,6 +162,9 @@ func (a *API) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 		}
 		ctx := context.WithValue(r.Context(), sessionKey, session)
 		next(w, r.WithContext(ctx))
+		if r.Method != http.MethodGet {
+			a.cache.invalidate()
+		}
 	}
 }
 
