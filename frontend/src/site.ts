@@ -5,5 +5,5 @@ export const site = {
   // Set to a path in public/, e.g. '/adnan-jasarevic.jpg', once the file exists.
   photo: null as string | null,
   // Set to a path in public/, e.g. '/adnan-jasarevic-cv.pdf', once the file exists.
-  cvPdf: null as string | null,
+  cvPdf: '/adnan-jasarevic-cv.pdf' as string | null,
 }
