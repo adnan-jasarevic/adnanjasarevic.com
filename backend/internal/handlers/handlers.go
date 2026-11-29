@@ -86,6 +86,7 @@ type API struct {
 	adminURL       string
 	secureCookies  bool
 	contactLimiter *rateLimiter
+	publicLimiter  *rateLimiter
 	cache          publicCache
 	background     sync.WaitGroup
 }
@@ -105,6 +106,7 @@ func New(db Store, cfg Config) *API {
 		adminURL:       cfg.AdminURL,
 		secureCookies:  cfg.SecureCookies,
 		contactLimiter: newRateLimiter(5, 10*time.Minute),
+		publicLimiter:  newRateLimiter(120, time.Minute),
 	}
 }
 
@@ -126,8 +128,8 @@ func (a *API) WaitBackground(ctx context.Context) error {
 func (a *API) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", a.health)
-	mux.HandleFunc("GET /projects", a.listProjects)
-	mux.HandleFunc("GET /cv", a.getCV)
+	mux.HandleFunc("GET /projects", a.rateLimit(a.publicLimiter, a.listProjects))
+	mux.HandleFunc("GET /cv", a.rateLimit(a.publicLimiter, a.getCV))
 	mux.HandleFunc("POST /contact", a.rateLimit(a.contactLimiter, a.createContact))
 
 	mux.HandleFunc("GET /auth/github/login", a.githubLogin)
