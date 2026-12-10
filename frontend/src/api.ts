@@ -71,7 +71,8 @@ export async function getJSON<T>(path: string, signal?: AbortSignal): Promise<T>
 
 export type ContactInput = {
   name: string
-  email: string
+  email?: string
+  phone?: string
   message: string
   website: string
   elapsedMs: number
