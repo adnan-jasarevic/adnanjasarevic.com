@@ -1,0 +1,296 @@
+.pf-head {
+  display: grid;
+  gap: 1.25rem clamp(32px, 5vw, 64px);
+  padding: clamp(28px, 3vw, 40px) 0 clamp(24px, 2.5vw, 32px);
+}
+
+.pf-head h1,
+.enquiry h2:not(.contact-panel-head) {
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.pf-head h1 {
+  font-size: clamp(2.125rem, 4.6vw, 3.75rem);
+}
+
+.pf-lead {
+  font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+  font-weight: 500;
+  line-height: 1.4;
+  max-width: 44ch;
+  text-wrap: pretty;
+}
+
+.pf-head-full h1 {
+  margin: 0.9rem 0 1rem;
+}
+
+.site + .site {
+  margin-top: var(--section-gap);
+}
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The figure: both screens on one plate, dimensioned like a drawing */
+
+.plate {
+  display: grid;
+  gap: 1.5rem;
+  padding: 14px;
+  background: var(--fill-2);
+  border: 1.5px solid var(--ink);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 120ms ease-out;
+}
+
+.plate:hover {
+  background: var(--fill);
+}
+
+.plate-item {
+  display: block;
+  min-width: 0;
+}
+
+.plate-phone {
+  width: 72%;
+  margin: 0 auto;
+}
+
+.shot {
+  position: relative;
+  display: block;
+  border: 1.5px solid var(--ink);
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.shot .mark {
+  position: absolute;
+  width: 29px;
+  height: 29px;
+  border: 1.5px solid #fff;
+  transform: translate(-50%, -50%);
+}
+
+.dim {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.dim::before,
+.dim::after {
+  content: '';
+  flex: 1;
+  height: 9px;
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat;
+}
+
+.dim::before {
+  border-left: 1.5px solid var(--blue);
+}
+
+.dim::after {
+  border-right: 1.5px solid var(--blue);
+}
+
+.plate-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: 1rem;
+}
+
+.plate-caption {
+  font-size: 0.875rem;
+  font-style: italic;
+  color: var(--ink-2);
+}
+
+.plate-foot .btn,
+.plate-foot .btn:hover {
+  text-decoration: none;
+}
+
+.site-details {
+  display: grid;
+  gap: 2rem clamp(32px, 5vw, 64px);
+  align-items: start;
+  margin-top: 2.5rem;
+}
+
+.notes {
+  display: grid;
+  gap: 1.5rem 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.notes li {
+  display: flex;
+  gap: 0.9rem;
+}
+
+.notes h3,
+.part-note h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.notes p,
+.part-note p {
+  margin-top: 0.25rem;
+  color: var(--ink-2);
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+/* The whole page: one continuous screenshot, a note beside each part */
+
+.parts {
+  padding: 0;
+  list-style: none;
+}
+
+.part + .part {
+  margin-top: 2.75rem;
+}
+
+.part-note h2 {
+  margin-top: 0.6rem;
+}
+
+.part-shot {
+  display: block;
+  margin-top: 1rem;
+  border: 1.5px solid var(--ink);
+}
+
+.part-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.enquiry {
+  display: grid;
+  gap: 1.25rem clamp(32px, 5vw, 64px);
+  align-items: start;
+  margin-top: var(--section-gap);
+  padding-top: clamp(28px, 3vw, 40px);
+  border-top: 2px solid var(--ink);
+}
+
+.enquiry h2:not(.contact-panel-head) {
+  font-size: clamp(1.75rem, 3.2vw, 2.625rem);
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 640px) {
+  .notes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 760px) {
+  .plate {
+    grid-template-columns: minmax(0, 1fr) 23%;
+    gap: clamp(20px, 2.6vw, 36px);
+    align-items: end;
+    padding: clamp(18px, 2.4vw, 32px);
+  }
+
+  .plate-phone {
+    width: auto;
+    margin: 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .pf-head {
+    grid-template-columns: 7fr 5fr;
+    align-items: end;
+  }
+
+  .pf-head-full {
+    align-items: start;
+    padding-bottom: 3rem;
+  }
+
+  .site-details {
+    grid-template-columns: 7fr 5fr;
+  }
+
+  .enquiry {
+    grid-template-columns: 5fr 7fr;
+  }
+
+  .part {
+    display: grid;
+    grid-template-columns: minmax(0, 17fr) minmax(0, 7fr);
+  }
+
+  .part + .part {
+    margin-top: 0;
+  }
+
+  .part-shot {
+    grid-area: 1 / 1;
+    margin: 0;
+    border-block-width: 0;
+  }
+
+  .part:first-child .part-shot {
+    border-top-width: 1.5px;
+  }
+
+  .part:last-child .part-shot {
+    border-bottom-width: 1.5px;
+  }
+
+  .part-note {
+    position: relative;
+    grid-area: 1 / 2;
+    padding: 72px 0 2rem 28px;
+  }
+
+  .part-note::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 84px;
+    width: 28px;
+    height: 2px;
+    background: var(--blue);
+  }
+}
