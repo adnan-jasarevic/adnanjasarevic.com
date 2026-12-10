@@ -22,12 +22,19 @@ func NewResend(apiKey, from, to string) *Resend {
 
 func (r *Resend) NotifyContact(ctx context.Context, id int64, m store.NewContactMessage) error {
 	name := strings.Join(strings.Fields(m.Name), " ")
+	from := "From: " + name
+	if m.Email != "" {
+		from += " <" + m.Email + ">"
+	}
+	if m.Phone != "" {
+		from += "\nPhone: " + m.Phone
+	}
 	req := &resend.SendEmailRequest{
 		From:    r.from,
 		To:      []string{r.to},
 		ReplyTo: m.Email,
 		Subject: "New contact message from " + name,
-		Text:    fmt.Sprintf("From: %s <%s>\n\n%s\n", name, m.Email, m.Message),
+		Text:    from + "\n\n" + m.Message + "\n",
 	}
 	opts := &resend.SendEmailOptions{IdempotencyKey: fmt.Sprintf("contact-message/%d", id)}
 
