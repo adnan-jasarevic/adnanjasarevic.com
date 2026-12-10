@@ -10,23 +10,25 @@ import (
 type NewContactMessage struct {
 	Name    string
 	Email   string
+	Phone   string
 	Message string
 }
 
 func (s *Store) CreateContactMessage(ctx context.Context, m NewContactMessage) (int64, error) {
 	var id int64
 	err := s.pool.QueryRow(ctx, `
-		INSERT INTO contact_messages (name, email, message)
-		VALUES ($1, $2, $3)
+		INSERT INTO contact_messages (name, email, phone, message)
+		VALUES ($1, nullif($2, ''), nullif($3, ''), $4)
 		RETURNING id`,
-		m.Name, m.Email, m.Message).Scan(&id)
+		m.Name, m.Email, m.Phone, m.Message).Scan(&id)
 	return id, err
 }
 
 type ContactMessage struct {
 	ID        int64      `json:"id" db:"id"`
 	Name      string     `json:"name" db:"name"`
-	Email     string     `json:"email" db:"email"`
+	Email     *string    `json:"email" db:"email"`
+	Phone     *string    `json:"phone" db:"phone"`
 	Message   string     `json:"message" db:"message"`
 	CreatedAt time.Time  `json:"createdAt" db:"created_at"`
 	ReadAt    *time.Time `json:"readAt" db:"read_at"`
@@ -34,7 +36,7 @@ type ContactMessage struct {
 
 func (s *Store) ListContactMessages(ctx context.Context, unreadOnly bool) ([]ContactMessage, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, name, email, message, created_at, read_at
+		SELECT id, name, email, phone, message, created_at, read_at
 		FROM contact_messages
 		WHERE NOT $1 OR read_at IS NULL
 		ORDER BY created_at DESC`,
