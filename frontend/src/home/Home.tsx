@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { CV, Education, Experience, Project, Skill } from '../api'
+import { Band } from '../Band'
 import { useI18n, type Strings } from '../i18n'
+import { sites } from '../portfolio/sites'
 import { site } from '../site'
 import { ContactForm } from './ContactForm'
 import { useApiStatus, useResource, type Resource } from './hooks'
@@ -222,7 +224,7 @@ function Links({ cv }: { cv: Resource<CV> }) {
 }
 
 export function Home() {
-  const { t, lang, setLang, locale } = useI18n()
+  const { t, locale } = useI18n()
   const apiStatus = useApiStatus()
   const cv = useResource<CV>('/cv')
   const projects = useResource<Project[]>('/projects')
@@ -235,32 +237,14 @@ export function Home() {
 
   return (
     <>
-      <header className="band" id="top">
-        <span className="band-mark" aria-hidden="true">
-          AJ
-        </span>
-        <div className="band-id">
-          <span className="band-title">{t.datasheet}</span>
-          <span className="band-sub">
-            adnanjasarevic.com
-            {rev && (
-              <span className="band-rev">
-                {' · '}
-                {t.rev} {rev}
-              </span>
-            )}
+      <Band title={t.datasheet}>
+        {rev && (
+          <span className="band-rev">
+            {' · '}
+            {t.rev} {rev}
           </span>
-        </div>
-        <button
-          type="button"
-          className="band-lang"
-          lang={lang === 'en' ? 'bs' : 'en'}
-          aria-label={t.langSwitchLabel}
-          onClick={() => setLang(lang === 'en' ? 'bs' : 'en')}
-        >
-          {t.langSwitch}
-        </button>
-      </header>
+        )}
+      </Band>
       <nav className="band-nav" aria-label={t.navLabel}>
         <ol>
           {SECTIONS.map((id, i) => (
@@ -271,6 +255,11 @@ export function Home() {
               </a>
             </li>
           ))}
+          {sites.length > 0 && (
+            <li className="nav-page">
+              <a href="/portfolio">{t.portfolio.tab}</a>
+            </li>
+          )}
           <li>
             <a href="#contact" className="nav-contact">
               {t.nav.contact}
