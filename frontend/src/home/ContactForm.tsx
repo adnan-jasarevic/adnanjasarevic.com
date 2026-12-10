@@ -3,20 +3,29 @@ import { sendContact } from '../api'
 import { useI18n } from '../i18n'
 import type { ApiStatus } from './hooks'
 
-const LIMITS = { name: 100, email: 254, message: 5000 }
+const LIMITS = { name: 100, reply: 254, message: 5000 }
+const FIELDS = ['name', 'reply', 'message'] as const
 
-type Field = 'name' | 'email' | 'message'
+type Field = (typeof FIELDS)[number]
 type Values = Record<Field, string>
 type Errors = Partial<Record<Field, string>>
 
 type Phase =
   | { kind: 'idle' }
   | { kind: 'sending' }
-  | { kind: 'sent'; email: string }
+  | { kind: 'sent'; reply: string }
   | { kind: 'rateLimited'; minutes: number }
   | { kind: 'failed' }
 
-const EMPTY: Values = { name: '', email: '', message: '' }
+const EMPTY: Values = { name: '', reply: '', message: '' }
+
+const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)
+
+// Same rules as the API: 6 to 15 digits with common separators.
+function isPhone(s: string) {
+  const digits = s.replace(/\D/g, '').length
+  return s.length <= 30 && /^\+?[\d\s\-/().]+$/.test(s) && digits >= 6 && digits <= 15
+}
 
 export function ContactForm({ apiStatus, email }: { apiStatus: ApiStatus; email: string }) {
   const { t } = useI18n()
@@ -30,7 +39,7 @@ export function ContactForm({ apiStatus, email }: { apiStatus: ApiStatus; email:
   const honeypot = useRef<HTMLInputElement>(null)
   const fieldRefs = {
     name: useRef<HTMLInputElement>(null),
-    email: useRef<HTMLInputElement>(null),
+    reply: useRef<HTMLInputElement>(null),
     message: useRef<HTMLTextAreaElement>(null),
   }
 
@@ -48,17 +57,18 @@ export function ContactForm({ apiStatus, email }: { apiStatus: ApiStatus; email:
 
   function validate(v: Values): Errors {
     const e: Errors = {}
-    for (const field of ['name', 'email', 'message'] as const) {
+    for (const field of FIELDS) {
       const value = v[field].trim()
       if (!value) e[field] = c.required
       else if (value.length > LIMITS[field]) e[field] = c.tooLong(LIMITS[field])
     }
-    if (!e.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim())) e.email = c.badEmail
+    const reply = v.reply.trim()
+    if (!e.reply && !isEmail(reply) && !isPhone(reply)) e.reply = c.badReply
     return e
   }
 
   function focusFirst(e: Errors) {
-    const first = (['name', 'email', 'message'] as const).find((f) => e[f])
+    const first = FIELDS.find((f) => e[f])
     if (first) fieldRefs[first].current?.focus()
   }
 
@@ -73,10 +83,11 @@ export function ContactForm({ apiStatus, email }: { apiStatus: ApiStatus; email:
       return
     }
 
+    const reply = values.reply.trim()
     setPhase({ kind: 'sending' })
     const result = await sendContact({
       name: values.name.trim(),
-      email: values.email.trim(),
+      ...(reply.includes('@') ? { email: reply } : { phone: reply }),
       message: values.message.trim(),
       website: honeypot.current?.value ?? '',
       elapsedMs: Math.round(performance.now() - openedAt.current),
@@ -84,14 +95,14 @@ export function ContactForm({ apiStatus, email }: { apiStatus: ApiStatus; email:
 
     switch (result.kind) {
       case 'sent':
-        setPhase({ kind: 'sent', email: values.email.trim() })
+        setPhase({ kind: 'sent', reply })
         setValues(EMPTY)
         break
       case 'invalid': {
         const serverErrors: Errors = {}
-        for (const field of ['name', 'email', 'message'] as const) {
-          if (result.fields[field]) serverErrors[field] = field === 'email' ? c.badEmail : c.required
-        }
+        if (result.fields.name) serverErrors.name = c.required
+        if (result.fields.email || result.fields.phone) serverErrors.reply = c.badReply
+        if (result.fields.message) serverErrors.message = c.required
         setErrors(serverErrors)
         setPhase({ kind: 'idle' })
         focusFirst(serverErrors)
@@ -115,7 +126,7 @@ export function ContactForm({ apiStatus, email }: { apiStatus: ApiStatus; email:
   if (phase.kind === 'sent') {
     return (
       <div className="contact-done" role="status" tabIndex={-1} ref={doneRef}>
-        <p className="contact-done-text">{c.sent(phase.email)}</p>
+        <p className="contact-done-text">{c.sent(phase.reply)}</p>
         <button
           type="button"
           className="btn btn-quiet"
@@ -159,18 +170,18 @@ export function ContactForm({ apiStatus, email }: { apiStatus: ApiStatus; email:
       </div>
 
       <div className="field">
-        <label htmlFor="contact-email">{c.email}</label>
+        <label htmlFor="contact-reply">{c.reply}</label>
         <input
-          {...fieldProps('email')}
-          ref={fieldRefs.email}
-          type="email"
-          inputMode="email"
+          {...fieldProps('reply')}
+          ref={fieldRefs.reply}
           autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
-          maxLength={LIMITS.email}
-          onChange={(e) => update('email', e.target.value)}
+          maxLength={LIMITS.reply}
+          onChange={(e) => update('reply', e.target.value)}
         />
-        {errors.email && <p className="field-error" id="contact-email-error">{errors.email}</p>}
+        {errors.reply && <p className="field-error" id="contact-reply-error">{errors.reply}</p>}
       </div>
 
       <div className="field field-message">
