@@ -7,41 +7,35 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
-	"strings"
 	"unicode/utf8"
 
 	"github.com/adnan-jasarevic/adnanjasarevic.com/backend/internal/store"
 )
 
-const maxProjectBodyBytes = 128 << 10
+const maxProjectBodyBytes = 256 << 10
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 // projectRequest is used for both create and update. Nil fields were not sent.
 // An empty repoUrl or liveUrl clears the link.
 type projectRequest struct {
-	Title       *string   `json:"title"`
-	Slug        *string   `json:"slug"`
-	Summary     *string   `json:"summary"`
-	Description *string   `json:"description"`
-	TechStack   *[]string `json:"techStack"`
-	RepoURL     *string   `json:"repoUrl"`
-	LiveURL     *string   `json:"liveUrl"`
-	SortOrder   *int      `json:"sortOrder"`
-	Published   *bool     `json:"published"`
+	Title         *string   `json:"title"`
+	TitleBs       *string   `json:"titleBs"`
+	Slug          *string   `json:"slug"`
+	Summary       *string   `json:"summary"`
+	SummaryBs     *string   `json:"summaryBs"`
+	Description   *string   `json:"description"`
+	DescriptionBs *string   `json:"descriptionBs"`
+	TechStack     *[]string `json:"techStack"`
+	RepoURL       *string   `json:"repoUrl"`
+	LiveURL       *string   `json:"liveUrl"`
+	SortOrder     *int      `json:"sortOrder"`
+	Published     *bool     `json:"published"`
 }
 
 func (p *projectRequest) normalize() {
-	for _, s := range []*string{p.Title, p.Slug, p.Summary, p.Description, p.RepoURL, p.LiveURL} {
-		if s != nil {
-			*s = strings.TrimSpace(*s)
-		}
-	}
-	if p.TechStack != nil {
-		for i, tech := range *p.TechStack {
-			(*p.TechStack)[i] = strings.TrimSpace(tech)
-		}
-	}
+	trimAll(p.Title, p.TitleBs, p.Slug, p.Summary, p.SummaryBs, p.Description, p.DescriptionBs, p.RepoURL, p.LiveURL)
+	trimList(p.TechStack)
 }
 
 // validate checks the fields that were sent. With creating set, title and slug are required.
@@ -64,12 +58,11 @@ func (p projectRequest) validate(creating bool) map[string]string {
 		errs["slug"] = "must be lowercase letters, digits and single hyphens"
 	}
 
-	if p.Summary != nil && utf8.RuneCountInString(*p.Summary) > 500 {
-		errs["summary"] = "must be at most 500 characters"
-	}
-	if p.Description != nil && utf8.RuneCountInString(*p.Description) > 20000 {
-		errs["description"] = "must be at most 20000 characters"
-	}
+	limitText(errs, "titleBs", p.TitleBs, 200)
+	limitText(errs, "summary", p.Summary, 500)
+	limitText(errs, "summaryBs", p.SummaryBs, 500)
+	limitText(errs, "description", p.Description, 20000)
+	limitText(errs, "descriptionBs", p.DescriptionBs, 20000)
 
 	if p.TechStack != nil {
 		if len(*p.TechStack) > 30 {
@@ -107,15 +100,18 @@ func isWebURL(s string) bool {
 
 func (p projectRequest) toNew() store.NewProject {
 	return store.NewProject{
-		Title:       valueOrZero(p.Title),
-		Slug:        valueOrZero(p.Slug),
-		Summary:     valueOrZero(p.Summary),
-		Description: valueOrZero(p.Description),
-		TechStack:   valueOrZero(p.TechStack),
-		RepoURL:     nilIfEmpty(p.RepoURL),
-		LiveURL:     nilIfEmpty(p.LiveURL),
-		SortOrder:   valueOrZero(p.SortOrder),
-		Published:   valueOrZero(p.Published),
+		Title:         valueOrZero(p.Title),
+		TitleBs:       valueOrZero(p.TitleBs),
+		Slug:          valueOrZero(p.Slug),
+		Summary:       valueOrZero(p.Summary),
+		SummaryBs:     valueOrZero(p.SummaryBs),
+		Description:   valueOrZero(p.Description),
+		DescriptionBs: valueOrZero(p.DescriptionBs),
+		TechStack:     valueOrZero(p.TechStack),
+		RepoURL:       nilIfEmpty(p.RepoURL),
+		LiveURL:       nilIfEmpty(p.LiveURL),
+		SortOrder:     valueOrZero(p.SortOrder),
+		Published:     valueOrZero(p.Published),
 	}
 }
 

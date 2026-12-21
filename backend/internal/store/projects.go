@@ -12,44 +12,61 @@ import (
 var ErrSlugTaken = errors.New("slug already taken")
 
 type Project struct {
-	ID          int64     `json:"id" db:"id"`
-	Title       string    `json:"title" db:"title"`
-	Slug        string    `json:"slug" db:"slug"`
-	Summary     string    `json:"summary" db:"summary"`
-	Description string    `json:"description" db:"description"`
-	TechStack   []string  `json:"techStack" db:"tech_stack"`
-	RepoURL     *string   `json:"repoUrl" db:"repo_url"`
-	LiveURL     *string   `json:"liveUrl" db:"live_url"`
-	SortOrder   int       `json:"sortOrder" db:"sort_order"`
-	Published   bool      `json:"published" db:"published"`
-	CreatedAt   time.Time `json:"createdAt" db:"created_at"`
-	UpdatedAt   time.Time `json:"updatedAt" db:"updated_at"`
+	ID            int64         `json:"id" db:"id"`
+	Title         string        `json:"title" db:"title"`
+	TitleBs       string        `json:"titleBs" db:"title_bs"`
+	Slug          string        `json:"slug" db:"slug"`
+	Summary       string        `json:"summary" db:"summary"`
+	SummaryBs     string        `json:"summaryBs" db:"summary_bs"`
+	Description   string        `json:"description" db:"description"`
+	DescriptionBs string        `json:"descriptionBs" db:"description_bs"`
+	TechStack     []string      `json:"techStack" db:"tech_stack"`
+	RepoURL       *string       `json:"repoUrl" db:"repo_url"`
+	LiveURL       *string       `json:"liveUrl" db:"live_url"`
+	SortOrder     int           `json:"sortOrder" db:"sort_order"`
+	Published     bool          `json:"published" db:"published"`
+	CreatedAt     time.Time     `json:"createdAt" db:"created_at"`
+	UpdatedAt     time.Time     `json:"updatedAt" db:"updated_at"`
+	Image         *ProjectImage `json:"image" db:"image"`
 }
 
-const projectColumns = `id, title, slug, summary, description, tech_stack, repo_url, live_url,
-	sort_order, published, created_at, updated_at`
+// The image subquery also works in RETURNING, and never reads the image bytes.
+const projectColumns = `id, title, title_bs, slug, summary, summary_bs, description, description_bs,
+	tech_stack, repo_url, live_url, sort_order, published, created_at, updated_at,
+	(SELECT jsonb_build_object(
+		'url', '/projects/' || i.project_id || '/image?v=' || i.hash,
+		'width', i.width,
+		'height', i.height)
+	FROM project_images i WHERE i.project_id = projects.id) AS image`
 
 type NewProject struct {
-	Title       string
-	Slug        string
-	Summary     string
-	Description string
-	TechStack   []string
-	RepoURL     *string
-	LiveURL     *string
-	SortOrder   int
-	Published   bool
+	Title         string
+	TitleBs       string
+	Slug          string
+	Summary       string
+	SummaryBs     string
+	Description   string
+	DescriptionBs string
+	TechStack     []string
+	RepoURL       *string
+	LiveURL       *string
+	SortOrder     int
+	Published     bool
 }
+
 type ProjectPatch struct {
-	Title       *string
-	Slug        *string
-	Summary     *string
-	Description *string
-	TechStack   *[]string
-	RepoURL     *string
-	LiveURL     *string
-	SortOrder   *int
-	Published   *bool
+	Title         *string
+	TitleBs       *string
+	Slug          *string
+	Summary       *string
+	SummaryBs     *string
+	Description   *string
+	DescriptionBs *string
+	TechStack     *[]string
+	RepoURL       *string
+	LiveURL       *string
+	SortOrder     *int
+	Published     *bool
 }
 
 func (s *Store) ListPublishedProjects(ctx context.Context) ([]Project, error) {
@@ -77,10 +94,12 @@ func (s *Store) ListProjects(ctx context.Context) ([]Project, error) {
 
 func (s *Store) CreateProject(ctx context.Context, p NewProject) (Project, error) {
 	rows, err := s.pool.Query(ctx, `
-		INSERT INTO projects (title, slug, summary, description, tech_stack, repo_url, live_url, sort_order, published)
-		VALUES ($1, $2, $3, $4, coalesce($5, '{}'::text[]), $6, $7, $8, $9)
+		INSERT INTO projects (title, title_bs, slug, summary, summary_bs, description, description_bs,
+			tech_stack, repo_url, live_url, sort_order, published)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, coalesce($8, '{}'::text[]), $9, $10, $11, $12)
 		RETURNING `+projectColumns,
-		p.Title, p.Slug, p.Summary, p.Description, p.TechStack, p.RepoURL, p.LiveURL, p.SortOrder, p.Published)
+		p.Title, p.TitleBs, p.Slug, p.Summary, p.SummaryBs, p.Description, p.DescriptionBs,
+		p.TechStack, p.RepoURL, p.LiveURL, p.SortOrder, p.Published)
 	if err != nil {
 		return Project{}, err
 	}
@@ -91,19 +110,23 @@ func (s *Store) CreateProject(ctx context.Context, p NewProject) (Project, error
 func (s *Store) UpdateProject(ctx context.Context, id int64, p ProjectPatch) (Project, error) {
 	rows, err := s.pool.Query(ctx, `
 		UPDATE projects SET
-			title       = coalesce($2, title),
-			slug        = coalesce($3, slug),
-			summary     = coalesce($4, summary),
-			description = coalesce($5, description),
-			tech_stack  = coalesce($6, tech_stack),
-			repo_url    = nullif(coalesce($7, repo_url), ''),
-			live_url    = nullif(coalesce($8, live_url), ''),
-			sort_order  = coalesce($9, sort_order),
-			published   = coalesce($10, published),
-			updated_at  = now()
+			title          = coalesce($2, title),
+			title_bs       = coalesce($3, title_bs),
+			slug           = coalesce($4, slug),
+			summary        = coalesce($5, summary),
+			summary_bs     = coalesce($6, summary_bs),
+			description    = coalesce($7, description),
+			description_bs = coalesce($8, description_bs),
+			tech_stack     = coalesce($9, tech_stack),
+			repo_url       = nullif(coalesce($10, repo_url), ''),
+			live_url       = nullif(coalesce($11, live_url), ''),
+			sort_order     = coalesce($12, sort_order),
+			published      = coalesce($13, published),
+			updated_at     = now()
 		WHERE id = $1
 		RETURNING `+projectColumns,
-		id, p.Title, p.Slug, p.Summary, p.Description, p.TechStack, p.RepoURL, p.LiveURL, p.SortOrder, p.Published)
+		id, p.Title, p.TitleBs, p.Slug, p.Summary, p.SummaryBs, p.Description, p.DescriptionBs,
+		p.TechStack, p.RepoURL, p.LiveURL, p.SortOrder, p.Published)
 	if err != nil {
 		return Project{}, err
 	}

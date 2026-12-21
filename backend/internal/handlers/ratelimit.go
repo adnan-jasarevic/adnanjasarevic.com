@@ -63,13 +63,16 @@ func (a *API) rateLimit(rl *rateLimiter, next http.HandlerFunc) http.HandlerFunc
 	return func(w http.ResponseWriter, r *http.Request) {
 		ok, retryAfter := rl.allow(a.clientIP(r))
 		if !ok {
-			seconds := int(retryAfter.Seconds()) + 1
-			w.Header().Set("Retry-After", strconv.Itoa(seconds))
-			writeError(w, http.StatusTooManyRequests, "too many requests, try again later")
+			writeRateLimited(w, retryAfter)
 			return
 		}
 		next(w, r)
 	}
+}
+
+func writeRateLimited(w http.ResponseWriter, retryAfter time.Duration) {
+	w.Header().Set("Retry-After", strconv.Itoa(int(retryAfter.Seconds())+1))
+	writeError(w, http.StatusTooManyRequests, "too many requests, try again later")
 }
 
 // clientIP uses the header set by the hosting proxy when one is configured,

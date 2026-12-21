@@ -6,13 +6,14 @@ import (
 	"github.com/adnan-jasarevic/adnanjasarevic.com/backend/internal/store"
 )
 
-// publicCache keeps the data behind GET /cv and GET /projects in memory, so
+// publicCache keeps the data behind GET /cv, GET /projects and project images in memory, so
 // visitors don't wake the database. Admin writes clear it (see requireAdmin).
 // Data changed directly in the database shows up after the next restart.
 type publicCache struct {
 	mu       sync.Mutex
 	cv       *store.CV
 	projects *[]store.Project
+	images   imageCache
 }
 
 func (c *publicCache) invalidate() {
@@ -20,6 +21,7 @@ func (c *publicCache) invalidate() {
 	defer c.mu.Unlock()
 	c.cv = nil
 	c.projects = nil
+	c.images.clear()
 }
 
 // loadCached returns the cached value in slot, or loads and stores it. The lock

@@ -12,8 +12,11 @@ import (
 type Profile struct {
 	FullName    string    `json:"fullName" db:"full_name"`
 	Headline    string    `json:"headline" db:"headline"`
+	HeadlineBs  string    `json:"headlineBs" db:"headline_bs"`
 	Summary     string    `json:"summary" db:"summary"`
+	SummaryBs   string    `json:"summaryBs" db:"summary_bs"`
 	Location    string    `json:"location" db:"location"`
+	LocationBs  string    `json:"locationBs" db:"location_bs"`
 	Email       *string   `json:"email" db:"email"`
 	GithubURL   *string   `json:"githubUrl" db:"github_url"`
 	LinkedinURL *string   `json:"linkedinUrl" db:"linkedin_url"`
@@ -21,38 +24,51 @@ type Profile struct {
 }
 
 type Experience struct {
-	ID          int64      `json:"id" db:"id"`
-	Company     string     `json:"company" db:"company"`
-	Role        string     `json:"role" db:"role"`
-	Location    string     `json:"location" db:"location"`
-	StartDate   time.Time  `json:"startDate" db:"start_date"`
-	EndDate     *time.Time `json:"endDate" db:"end_date"`
-	Description string     `json:"description" db:"description"`
-	Highlights  []string   `json:"highlights" db:"highlights"`
+	ID            int64      `json:"id" db:"id"`
+	Company       string     `json:"company" db:"company"`
+	Role          string     `json:"role" db:"role"`
+	RoleBs        string     `json:"roleBs" db:"role_bs"`
+	Location      string     `json:"location" db:"location"`
+	LocationBs    string     `json:"locationBs" db:"location_bs"`
+	StartDate     time.Time  `json:"startDate" db:"start_date"`
+	EndDate       *time.Time `json:"endDate" db:"end_date"`
+	Description   string     `json:"description" db:"description"`
+	DescriptionBs string     `json:"descriptionBs" db:"description_bs"`
+	Highlights    []string   `json:"highlights" db:"highlights"`
+	HighlightsBs  []string   `json:"highlightsBs" db:"highlights_bs"`
 }
 
 type Education struct {
-	ID          int64      `json:"id" db:"id"`
-	Institution string     `json:"institution" db:"institution"`
-	Degree      string     `json:"degree" db:"degree"`
-	Field       string     `json:"field" db:"field"`
-	StartDate   time.Time  `json:"startDate" db:"start_date"`
-	EndDate     *time.Time `json:"endDate" db:"end_date"`
-	Description string     `json:"description" db:"description"`
+	ID            int64      `json:"id" db:"id"`
+	Institution   string     `json:"institution" db:"institution"`
+	InstitutionBs string     `json:"institutionBs" db:"institution_bs"`
+	Degree        string     `json:"degree" db:"degree"`
+	DegreeBs      string     `json:"degreeBs" db:"degree_bs"`
+	Field         string     `json:"field" db:"field"`
+	FieldBs       string     `json:"fieldBs" db:"field_bs"`
+	StartDate     time.Time  `json:"startDate" db:"start_date"`
+	EndDate       *time.Time `json:"endDate" db:"end_date"`
+	Description   string     `json:"description" db:"description"`
+	DescriptionBs string     `json:"descriptionBs" db:"description_bs"`
 }
 
 type Skill struct {
-	ID        int64  `json:"id" db:"id"`
-	Name      string `json:"name" db:"name"`
-	Category  string `json:"category" db:"category"`
-	SortOrder int    `json:"sortOrder" db:"sort_order"`
+	ID         int64  `json:"id" db:"id"`
+	Name       string `json:"name" db:"name"`
+	NameBs     string `json:"nameBs" db:"name_bs"`
+	Category   string `json:"category" db:"category"`
+	CategoryBs string `json:"categoryBs" db:"category_bs"`
+	SortOrder  int    `json:"sortOrder" db:"sort_order"`
 }
 
 const (
-	profileColumns    = `full_name, headline, summary, location, email, github_url, linkedin_url, updated_at`
-	experienceColumns = `id, company, role, location, start_date, end_date, description, highlights`
-	educationColumns  = `id, institution, degree, field, start_date, end_date, description`
-	skillColumns      = `id, name, category, sort_order`
+	profileColumns = `full_name, headline, headline_bs, summary, summary_bs, location, location_bs,
+		email, github_url, linkedin_url, updated_at`
+	experienceColumns = `id, company, role, role_bs, location, location_bs, start_date, end_date,
+		description, description_bs, highlights, highlights_bs`
+	educationColumns = `id, institution, institution_bs, degree, degree_bs, field, field_bs, start_date, end_date,
+		description, description_bs`
+	skillColumns = `id, name, name_bs, category, category_bs, sort_order`
 )
 
 type CV struct {
