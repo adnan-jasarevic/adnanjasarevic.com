@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/adnan-jasarevic/adnanjasarevic.com/backend/internal/config"
+	"github.com/adnan-jasarevic/adnanjasarevic.com/backend/internal/deploy"
 	"github.com/adnan-jasarevic/adnanjasarevic.com/backend/internal/email"
 	"github.com/adnan-jasarevic/adnanjasarevic.com/backend/internal/github"
 	"github.com/adnan-jasarevic/adnanjasarevic.com/backend/internal/handlers"
@@ -57,6 +58,18 @@ func run() error {
 		log.Print("admin login disabled: GITHUB_CLIENT_ID or GITHUB_CLIENT_SECRET not set")
 	}
 
+	var deployer handlers.Deployer
+	if cfg.DeployHookURL != "" {
+		hook, err := deploy.NewHook(cfg.DeployHookURL)
+		if err != nil {
+			log.Printf("deploys disabled: %v", err)
+		} else {
+			deployer = hook
+		}
+	} else {
+		log.Print("deploys disabled: DEPLOY_HOOK_URL not set")
+	}
+
 	api := handlers.New(db, handlers.Config{
 		ClientIPHeader: cfg.ClientIPHeader,
 		Notifier:       notifier,
@@ -65,6 +78,7 @@ func run() error {
 		AdminGithubID:  cfg.AdminGithubID,
 		AdminURL:       cfg.AdminURL,
 		SecureCookies:  strings.HasPrefix(cfg.GithubRedirectURL, "https://"),
+		Deployer:       deployer,
 	})
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

@@ -20,6 +20,7 @@ type Config struct {
 	GithubRedirectURL  string
 	AdminGithubID      int64
 	AdminURL           string
+	DeployHookURL      string
 }
 
 func Load() Config {
@@ -37,6 +38,7 @@ func Load() Config {
 		GithubRedirectURL:  getEnv("GITHUB_REDIRECT_URL", "http://localhost:8080/auth/github/callback"),
 		AdminGithubID:      getInt64("ADMIN_GITHUB_ID", 202077371),
 		AdminURL:           getEnv("ADMIN_URL", "http://localhost:5173/admin"),
+		DeployHookURL:      getEnv("DEPLOY_HOOK_URL", ""),
 	}
 }
 

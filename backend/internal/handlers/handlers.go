@@ -21,6 +21,9 @@ type ProjectStore interface {
 	CreateProject(ctx context.Context, p store.NewProject) (store.Project, error)
 	UpdateProject(ctx context.Context, id int64, p store.ProjectPatch) (store.Project, error)
 	DeleteProject(ctx context.Context, id int64) error
+	GetProjectImage(ctx context.Context, id int64, publishedOnly bool) (store.ProjectImageData, error)
+	PutProjectImage(ctx context.Context, id int64, img store.NewProjectImage) (store.Project, error)
+	DeleteProjectImage(ctx context.Context, id int64) error
 }
 
 type CVStore interface {
@@ -59,6 +62,10 @@ type Notifier interface {
 	NotifyContact(ctx context.Context, id int64, m store.NewContactMessage) error
 }
 
+type Deployer interface {
+	StartDeploy(ctx context.Context) error
+}
+
 type Store interface {
 	ProjectStore
 	CVStore
@@ -74,6 +81,7 @@ type Config struct {
 	AdminGithubID  int64
 	AdminURL       string
 	SecureCookies  bool
+	Deployer       Deployer
 }
 
 type API struct {
@@ -85,8 +93,11 @@ type API struct {
 	adminGithubID  int64
 	adminURL       string
 	secureCookies  bool
+	deployer       Deployer
 	contactLimiter *rateLimiter
 	publicLimiter  *rateLimiter
+	imageLimiter   *rateLimiter
+	imageBudget    *rateLimiter
 	cache          publicCache
 	background     sync.WaitGroup
 }
@@ -105,8 +116,13 @@ func New(db Store, cfg Config) *API {
 		adminGithubID:  cfg.AdminGithubID,
 		adminURL:       cfg.AdminURL,
 		secureCookies:  cfg.SecureCookies,
+		deployer:       cfg.Deployer,
 		contactLimiter: newRateLimiter(5, 10*time.Minute),
 		publicLimiter:  newRateLimiter(120, time.Minute),
+		imageLimiter:   newRateLimiter(30, time.Minute),
+		// Shared by all clients: at 300 KB each this is about 120 MB a day of the host's 5 GB a month.
+		// Visitors normally get images from the frontend's own files instead.
+		imageBudget: newRateLimiter(400, 24*time.Hour),
 	}
 }
 
@@ -129,6 +145,7 @@ func (a *API) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", a.health)
 	mux.HandleFunc("GET /projects", a.rateLimit(a.publicLimiter, a.listProjects))
+	mux.HandleFunc("GET /projects/{id}/image", a.rateLimit(a.imageLimiter, a.getProjectImage))
 	mux.HandleFunc("GET /cv", a.rateLimit(a.publicLimiter, a.getCV))
 	mux.HandleFunc("POST /contact", a.rateLimit(a.contactLimiter, a.createContact))
 
@@ -145,6 +162,9 @@ func (a *API) Routes() http.Handler {
 	mux.HandleFunc("POST /admin/projects", a.requireAdmin(a.createProject))
 	mux.HandleFunc("PATCH /admin/projects/{id}", a.requireAdmin(a.updateProject))
 	mux.HandleFunc("DELETE /admin/projects/{id}", a.requireAdmin(a.deleteProject))
+	mux.HandleFunc("GET /admin/projects/{id}/image", a.requireAdmin(a.getAdminProjectImage))
+	mux.HandleFunc("PUT /admin/projects/{id}/image", a.requireAdmin(a.putProjectImage))
+	mux.HandleFunc("DELETE /admin/projects/{id}/image", a.requireAdmin(a.deleteProjectImage))
 
 	mux.HandleFunc("PUT /admin/profile", a.requireAdmin(a.putProfile))
 	mux.HandleFunc("POST /admin/experience", a.requireAdmin(a.createExperience))
@@ -156,6 +176,8 @@ func (a *API) Routes() http.Handler {
 	mux.HandleFunc("POST /admin/skills", a.requireAdmin(a.createSkill))
 	mux.HandleFunc("PATCH /admin/skills/{id}", a.requireAdmin(a.updateSkill))
 	mux.HandleFunc("DELETE /admin/skills/{id}", a.requireAdmin(a.deleteCVItem("skill", a.db.DeleteSkill)))
+
+	mux.HandleFunc("POST /admin/deploy", a.requireAdmin(a.startDeploy))
 	return a.cors(mux)
 }
 
