@@ -6,9 +6,10 @@ export type Resource<T> =
   | { status: 'error'; retry: () => void }
   | { status: 'ready'; data: T }
 
-export function useResource<T>(path: string): Resource<T> {
+// With initial data, a failed refresh keeps showing it and an identical one changes nothing.
+export function useResource<T>(path: string, initial: T | null): Resource<T> {
   const [attempt, setAttempt] = useState(0)
-  const [state, setState] = useState<Resource<T>>({ status: 'loading' })
+  const [state, setState] = useState<Resource<T>>(initial ? { status: 'ready', data: initial } : { status: 'loading' })
   const retry = useCallback(() => {
     setState({ status: 'loading' })
     setAttempt((n) => n + 1)
@@ -17,12 +18,14 @@ export function useResource<T>(path: string): Resource<T> {
   useEffect(() => {
     const controller = new AbortController()
     getJSON<T>(path, controller.signal)
-      .then((data) => setState({ status: 'ready', data }))
+      .then((data) => {
+        if (!initial || JSON.stringify(data) !== JSON.stringify(initial)) setState({ status: 'ready', data })
+      })
       .catch(() => {
-        if (!controller.signal.aborted) setState({ status: 'error', retry })
+        if (!initial && !controller.signal.aborted) setState({ status: 'error', retry })
       })
     return () => controller.abort()
-  }, [path, attempt, retry])
+  }, [path, initial, attempt, retry])
 
   return state
 }

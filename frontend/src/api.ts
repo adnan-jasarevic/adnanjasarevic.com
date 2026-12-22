@@ -1,5 +1,7 @@
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080').replace(/\/$/, '')
 
+// The *Bs fields hold the Bosnian text. Empty or missing means not translated.
+
 export type Profile = {
   fullName: string
   headline: string
@@ -9,6 +11,9 @@ export type Profile = {
   githubUrl: string | null
   linkedinUrl: string | null
   updatedAt: string
+  headlineBs?: string
+  summaryBs?: string
+  locationBs?: string
 }
 
 export type Experience = {
@@ -20,6 +25,10 @@ export type Experience = {
   endDate: string | null
   description: string
   highlights: string[]
+  roleBs?: string
+  locationBs?: string
+  descriptionBs?: string
+  highlightsBs?: string[]
 }
 
 export type Education = {
@@ -30,6 +39,10 @@ export type Education = {
   startDate: string
   endDate: string | null
   description: string
+  institutionBs?: string
+  degreeBs?: string
+  fieldBs?: string
+  descriptionBs?: string
 }
 
 export type Skill = {
@@ -37,6 +50,8 @@ export type Skill = {
   name: string
   category: string
   sortOrder: number
+  nameBs?: string
+  categoryBs?: string
 }
 
 export type CV = {
@@ -44,6 +59,13 @@ export type CV = {
   experience: Experience[]
   education: Education[]
   skills: Skill[]
+}
+
+// url is relative to the API and changes with the image.
+export type ProjectImage = {
+  url: string
+  width: number
+  height: number
 }
 
 export type Project = {
@@ -55,6 +77,10 @@ export type Project = {
   techStack: string[]
   repoUrl: string | null
   liveUrl: string | null
+  titleBs?: string
+  summaryBs?: string
+  descriptionBs?: string
+  image?: ProjectImage | null
 }
 
 // A cold start on the free tier takes about a minute.

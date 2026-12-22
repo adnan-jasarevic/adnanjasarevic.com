@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
-import type { CV, Education, Experience, Project, Skill } from '../api'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import baked from 'virtual:baked'
+import { API_URL, type CV, type Education, type Experience, type Project, type ProjectImage, type Skill } from '../api'
 import { Band } from '../Band'
-import { useI18n, type Strings } from '../i18n'
+import { useContent, useI18n, type Strings } from '../i18n'
 import { sites } from '../portfolio/sites'
 import { site } from '../site'
 import { ContactForm } from './ContactForm'
@@ -54,8 +55,21 @@ function Empty() {
   return <p className="empty-row">{t.noEntries}</p>
 }
 
+type TextProps = { as?: 'span' | 'p' | 'h3'; className?: string; en: string; bs: string | undefined }
+
+function Text({ as: Tag = 'span', className, en, bs }: TextProps) {
+  const { value, lang } = useContent()(en, bs)
+  return value ? (
+    <Tag className={className} lang={lang}>
+      {value}
+    </Tag>
+  ) : null
+}
+
 function formatMonth(iso: string, locale: string) {
-  return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso))
+  const month = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso))
+  // The Bosnian page formats with a Serbian locale (see i18n.tsx), and August is the one month that differs.
+  return month.replace(/^avg/, 'aug')
 }
 
 function Period({ start, end }: { start: string; end: string | null }) {
@@ -69,70 +83,112 @@ function Period({ start, end }: { start: string; end: string | null }) {
   )
 }
 
-function Features({ skills, t }: { skills: Skill[]; t: Strings }) {
+function Features({ skills }: { skills: Skill[] }) {
+  const { t } = useI18n()
+  const content = useContent()
   if (skills.length === 0) return <Empty />
-  const groups = new Map<string, string[]>()
-  for (const skill of [...skills].sort((a, b) => a.sortOrder - b.sortOrder)) {
-    const key = skill.category || t.skillsOther
-    groups.set(key, [...(groups.get(key) ?? []), skill.name])
+  // Grouped by the English category, so a partly translated category stays in one row.
+  const groups = new Map<string, Skill[]>()
+  for (const skill of skills.toSorted((a, b) => a.sortOrder - b.sortOrder)) {
+    const group = groups.get(skill.category)
+    if (group) group.push(skill)
+    else groups.set(skill.category, [skill])
   }
   return (
     <dl className="features">
-      {[...groups].map(([category, names]) => (
-        <div className="features-row" key={category}>
-          <dt>{category}</dt>
-          <dd>
-            <ul>
-              {names.map((name) => (
-                <li key={name}>{name}</li>
-              ))}
-            </ul>
-          </dd>
-        </div>
-      ))}
+      {[...groups].map(([category, members]) => {
+        const label = category ? content(category, members.find((s) => s.categoryBs)?.categoryBs) : { value: t.skillsOther }
+        return (
+          <div className="features-row" key={category}>
+            <dt lang={label.lang}>{label.value}</dt>
+            <dd>
+              <ul>
+                {members.map((s) => {
+                  const name = content(s.name, s.nameBs)
+                  return (
+                    <li key={s.id} lang={name.lang}>
+                      {name.value}
+                    </li>
+                  )
+                })}
+              </ul>
+            </dd>
+          </div>
+        )
+      })}
     </dl>
+  )
+}
+
+function ProjectShot({ image, alt }: { image: ProjectImage; alt: string }) {
+  // A tab left open across a deploy can ask for a baked file that is gone, so the API is the fallback.
+  const sources = [baked.images[image.url], API_URL + image.url].filter(Boolean)
+  const [failures, setFailures] = useState(0)
+  const src = sources[failures]
+  if (!src) return null
+  return (
+    <div className="project-shot">
+      <img
+        src={src}
+        alt={alt}
+        width={image.width}
+        height={image.height}
+        loading="lazy"
+        decoding="async"
+        style={{ '--ratio': image.width / image.height, maxWidth: image.width } as CSSProperties}
+        onError={() => setFailures((n) => n + 1)}
+      />
+    </div>
   )
 }
 
 function Projects({ projects }: { projects: Project[] }) {
   const { t } = useI18n()
+  const content = useContent()
   if (projects.length === 0) return <Empty />
   return (
     <div className="projects">
-      {projects.map((p, i) => (
-        <article className="project" key={p.id} aria-labelledby={`project-${p.id}`}>
-          <div className="project-text">
-            <h3 id={`project-${p.id}`}>
-              <span className="project-num">3.{i + 1}</span>
-              {p.title}
-            </h3>
-            {p.summary && <p className="project-summary">{p.summary}</p>}
-            {p.description && <p className="project-desc">{p.description}</p>}
-          </div>
-          <table className="spec">
-            <tbody>
-              <tr>
-                <th scope="row">{t.projects.tech}</th>
-                <td>{p.techStack.length > 0 ? p.techStack.join(', ') : t.projects.none}</td>
-              </tr>
-              <tr>
-                <th scope="row">{t.projects.source}</th>
-                <td>{p.repoUrl ? <a href={p.repoUrl}>{t.projects.viewSource}</a> : t.projects.none}</td>
-              </tr>
-              <tr>
-                <th scope="row">{t.projects.live}</th>
-                <td>{p.liveUrl ? <a href={p.liveUrl}>{t.projects.viewLive}</a> : t.projects.none}</td>
-              </tr>
-            </tbody>
-          </table>
-        </article>
-      ))}
+      {projects.map((p, i) => {
+        const title = content(p.title, p.titleBs)
+        return (
+          <article className="project" key={p.id} aria-labelledby={`project-${p.id}`}>
+            <div className="project-text">
+              <h3 id={`project-${p.id}`}>
+                <span className="project-num">3.{i + 1}</span>
+                <span lang={title.lang}>{title.value}</span>
+              </h3>
+              <Text as="p" className="project-summary" en={p.summary} bs={p.summaryBs} />
+              <Text as="p" className="project-desc" en={p.description} bs={p.descriptionBs} />
+            </div>
+            <div className="project-side">
+              {p.image && <ProjectShot key={p.image.url} image={p.image} alt={t.projects.imageAlt(title.value)} />}
+              <table className="spec">
+                <tbody>
+                  <tr>
+                    <th scope="row">{t.projects.tech}</th>
+                    <td>{p.techStack.length > 0 ? p.techStack.join(', ') : t.projects.none}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{t.projects.source}</th>
+                    <td>{p.repoUrl ? <a href={p.repoUrl}>{t.projects.viewSource}</a> : t.projects.none}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{t.projects.live}</th>
+                    <td>{p.liveUrl ? <a href={p.liveUrl}>{t.projects.viewLive}</a> : t.projects.none}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        )
+      })}
     </div>
   )
 }
 
 function ExperienceTable({ items }: { items: Experience[] }) {
   const { t } = useI18n()
+  const content = useContent()
   if (items.length === 0) return <Empty />
   return (
     <div className="rows" role="list">
@@ -142,32 +198,36 @@ function ExperienceTable({ items }: { items: Experience[] }) {
         <span>{t.table.company}</span>
         <span>{t.table.location}</span>
       </div>
-      {items.map((x) => (
-        <article className="row" role="listitem" key={x.id}>
-          <Period start={x.startDate} end={x.endDate} />
-          <h3 className="row-title">{x.role}</h3>
-          <span className="row-org">{x.company}</span>
-          <span className="row-loc">{x.location}</span>
-          {(x.description || x.highlights.length > 0) && (
-            <div className="row-body">
-              {x.description && <p>{x.description}</p>}
-              {x.highlights.length > 0 && (
-                <ul>
-                  {x.highlights.map((h) => (
-                    <li key={h}>{h}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </article>
-      ))}
+      {items.map((x) => {
+        const highlights = content(x.highlights, x.highlightsBs)
+        return (
+          <article className="row" role="listitem" key={x.id}>
+            <Period start={x.startDate} end={x.endDate} />
+            <Text as="h3" className="row-title" en={x.role} bs={x.roleBs} />
+            <span className="row-org">{x.company}</span>
+            <Text className="row-loc" en={x.location} bs={x.locationBs} />
+            {(content(x.description, x.descriptionBs).value || highlights.value.length > 0) && (
+              <div className="row-body">
+                <Text as="p" en={x.description} bs={x.descriptionBs} />
+                {highlights.value.length > 0 && (
+                  <ul lang={highlights.lang}>
+                    {highlights.value.map((h) => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </article>
+        )
+      })}
     </div>
   )
 }
 
 function EducationTable({ items }: { items: Education[] }) {
   const { t } = useI18n()
+  const content = useContent()
   if (items.length === 0) return <Empty />
   return (
     <div className="rows" role="list">
@@ -179,11 +239,15 @@ function EducationTable({ items }: { items: Education[] }) {
       {items.map((x) => (
         <article className="row is-edu" role="listitem" key={x.id}>
           <Period start={x.startDate} end={x.endDate} />
-          <h3 className="row-title">{[x.degree, x.field].filter(Boolean).join(', ')}</h3>
-          <span className="row-org">{x.institution}</span>
-          {x.description && (
+          <h3 className="row-title">
+            <Text en={x.degree} bs={x.degreeBs} />
+            {content(x.degree, x.degreeBs).value && content(x.field, x.fieldBs).value && ', '}
+            <Text en={x.field} bs={x.fieldBs} />
+          </h3>
+          <Text className="row-org" en={x.institution} bs={x.institutionBs} />
+          {content(x.description, x.descriptionBs).value && (
             <div className="row-body">
-              <p>{x.description}</p>
+              <Text as="p" en={x.description} bs={x.descriptionBs} />
             </div>
           )}
         </article>
@@ -201,7 +265,7 @@ function Links({ cv }: { cv: Resource<CV> }) {
   ]
   if (profile?.githubUrl) rows.push({ label: t.links.github, value: <a href={profile.githubUrl}>{profile.githubUrl.replace(/^https?:\/\//, '')}</a> })
   if (profile?.linkedinUrl) rows.push({ label: t.links.linkedin, value: <a href={profile.linkedinUrl}>{profile.linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}</a> })
-  if (profile?.location) rows.push({ label: t.links.location, value: profile.location })
+  if (profile?.location) rows.push({ label: t.links.location, value: <Text en={profile.location} bs={profile.locationBs} /> })
   if (site.cvPdf) rows.push({ label: t.links.cv, value: <a href={site.cvPdf} download>{t.links.downloadCv}</a> })
 
   return (
@@ -226,8 +290,8 @@ function Links({ cv }: { cv: Resource<CV> }) {
 export function Home() {
   const { t, locale } = useI18n()
   const apiStatus = useApiStatus()
-  const cv = useResource<CV>('/cv')
-  const projects = useResource<Project[]>('/projects')
+  const cv = useResource<CV>('/cv', baked.cv)
+  const projects = useResource<Project[]>('/projects', baked.projects)
 
   const profile = cv.status === 'ready' ? cv.data.profile : null
   const name = profile?.fullName || site.name
@@ -272,7 +336,7 @@ export function Home() {
         <div className="masthead">
           <div className="masthead-text">
             <h1>{name}</h1>
-            {profile?.headline && <p className="headline">{profile.headline}</p>}
+            {profile && <Text as="p" className="headline" en={profile.headline} bs={profile.headlineBs} />}
             {cv.status === 'loading' && <span className="ghost-row ghost-headline" aria-hidden="true" />}
             {failed.length > 0 && (
               <div className="load-error" role="alert">
@@ -293,13 +357,13 @@ export function Home() {
               <ContactForm apiStatus={apiStatus} email={email} />
             </div>
           </section>
-          {profile?.summary && <p className="summary">{profile.summary}</p>}
+          {profile && <Text as="p" className="summary" en={profile.summary} bs={profile.summaryBs} />}
         </div>
 
         <div className="lead-grid">
           <Section id="features">
             <Loadable resource={cv} rows={4}>
-              {(data) => <Features skills={data.skills} t={t} />}
+              {(data) => <Features skills={data.skills} />}
             </Loadable>
           </Section>
 
