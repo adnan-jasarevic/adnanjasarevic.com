@@ -2,6 +2,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 export type Lang = 'en' | 'bs'
 
+// Chrome claims to support bs but has no data for it and prints months as "M03".
+// Serbian in Latin script formats dates and numbers the same way, except for August.
+const BS_LOCALE = 'sr-Latn-BA'
+
 const en = {
   datasheet: 'Datasheet',
   rev: 'Rev',
@@ -36,7 +40,7 @@ const en = {
   skillsOther: 'Other',
   figure: {
     browser: 'Browser',
-    browserSub: 'React · Cloudflare Pages',
+    browserSub: 'React · Cloudflare Workers',
     api: 'Go API',
     apiSub: 'Render · Frankfurt',
     db: 'PostgreSQL',
@@ -75,6 +79,7 @@ const en = {
     live: 'Live',
     viewSource: 'View on GitHub',
     viewLive: 'Open site',
+    imageAlt: (title: string) => `Screenshot of ${title}`,
     none: '—',
   },
   table: {
@@ -162,7 +167,7 @@ const bs: Strings = {
   skillsOther: 'Ostalo',
   figure: {
     browser: 'Preglednik',
-    browserSub: 'React · Cloudflare Pages',
+    browserSub: 'React · Cloudflare Workers',
     api: 'Go API',
     apiSub: 'Render · Frankfurt',
     db: 'PostgreSQL',
@@ -172,7 +177,7 @@ const bs: Strings = {
     caption: 'Slika 1. Sistem koji služi ovu stranicu. Status API-ja se mjeri uživo iz vašeg preglednika.',
     checking: 'Provjera…',
     waking: 'Pokretanje…',
-    up: (ms: number) => `Radi · ${ms.toLocaleString('bs')} ms`,
+    up: (ms: number) => `Radi · ${ms.toLocaleString(BS_LOCALE)} ms`,
     woke: (s: number) => `Radi · pokrenut za ${s} s`,
     down: 'Nedostupan',
   },
@@ -187,13 +192,13 @@ const bs: Strings = {
     sent: (reply: string) => `Poruka je poslana. Javit ću vam se na ${reply}.`,
     sendAnother: 'Pošalji novu poruku',
     required: 'Obavezno polje.',
-    tooLong: (max: number) => `Najviše ${max.toLocaleString('bs')} znakova.`,
+    tooLong: (max: number) => `Najviše ${max.toLocaleString(BS_LOCALE)} znakova.`,
     badReply: 'Unesite email, npr. ime@primjer.com, ili broj telefona, npr. 061 000 000.',
     rateLimited: (minutes: number) =>
       `Previše poruka s vaše konekcije. Pokušajte ponovo za ${minutes} min ili mi pišite direktno.`,
     failed: 'Poruka nije poslana. Pišite mi direktno na:',
     orEmail: 'Ili pišite na',
-    counter: (n: number, max: number) => `${n.toLocaleString('bs')} / ${max.toLocaleString('bs')}`,
+    counter: (n: number, max: number) => `${n.toLocaleString(BS_LOCALE)} / ${max.toLocaleString(BS_LOCALE)}`,
   },
   projects: {
     tech: 'Tehnologije',
@@ -201,6 +206,7 @@ const bs: Strings = {
     live: 'Uživo',
     viewSource: 'Pogledaj na GitHubu',
     viewLive: 'Otvori stranicu',
+    imageAlt: (title: string) => `Snimak ekrana: ${title}`,
     none: '—',
   },
   table: {
@@ -284,7 +290,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const value = { lang, t: dictionaries[lang], locale: lang === 'bs' ? 'bs-BA' : 'en-GB', setLang }
+  const value = { lang, t: dictionaries[lang], locale: lang === 'bs' ? BS_LOCALE : 'en-GB', setLang }
   return <I18nContext value={value}>{children}</I18nContext>
 }
 
@@ -292,4 +298,13 @@ export function useI18n() {
   const ctx = useContext(I18nContext)
   if (!ctx) throw new Error('useI18n outside I18nProvider')
   return ctx
+}
+
+// Picks the Bosnian version of API content, or the English one marked with its language.
+export function useContent() {
+  const { lang } = useI18n()
+  return <T extends string | string[]>(en: T, bs: T | undefined): { value: T; lang?: 'en' } => {
+    if (lang === 'en') return { value: en }
+    return bs?.length ? { value: bs } : { value: en, lang: 'en' }
+  }
 }

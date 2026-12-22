@@ -965,6 +965,26 @@ a:hover {
   }
 }
 
+.project-side {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.project-shot {
+  display: grid;
+  justify-items: center;
+  background: var(--fill-2);
+  border: 1.5px solid var(--ink);
+}
+
+/* The width sets the height, so a tall phone screenshot is capped without cropping. */
+.project-shot img {
+  display: block;
+  width: min(100%, calc(24rem * var(--ratio)));
+  height: auto;
+}
+
 .project h3 {
   display: flex;
   align-items: baseline;
