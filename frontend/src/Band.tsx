@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useI18n } from './i18n'
+import { ThemeSwitch } from './ThemeSwitch'
 
 export function Band({ title, children }: { title: string; children?: ReactNode }) {
   const { t, lang, setLang } = useI18n()
@@ -15,15 +16,18 @@ export function Band({ title, children }: { title: string; children?: ReactNode 
           {children}
         </span>
       </div>
-      <button
-        type="button"
-        className="band-lang"
-        lang={lang === 'en' ? 'bs' : 'en'}
-        aria-label={t.langSwitchLabel}
-        onClick={() => setLang(lang === 'en' ? 'bs' : 'en')}
-      >
-        {t.langSwitch}
-      </button>
+      <div className="band-tools">
+        <ThemeSwitch label={t.themeSwitch} />
+        <button
+          type="button"
+          className="band-lang"
+          lang={lang === 'en' ? 'bs' : 'en'}
+          aria-label={t.langSwitchLabel}
+          onClick={() => setLang(lang === 'en' ? 'bs' : 'en')}
+        >
+          {t.langSwitch}
+        </button>
+      </div>
     </header>
   )
 }

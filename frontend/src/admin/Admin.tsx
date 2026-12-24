@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { ThemeSwitch } from '../ThemeSwitch'
 import { checkSession, errorMessage, LOGIN_URL, request, sessionStore } from './client'
 import { CvPage } from './Cv'
 import { EntryPage, ProfilePage } from './CvForms'
@@ -58,7 +59,10 @@ export function Admin() {
             adnanjasarevic.com
           </a>
         </div>
-        {signedIn && <Account login={session.session.login} />}
+        <div className="band-tools">
+          <ThemeSwitch label={(to) => `Switch to the ${to} theme`} />
+          {signedIn && <Account login={session.session.login} />}
+        </div>
       </header>
       {signedIn ? <Workspace expired={session.expired} /> : <SignIn />}
       <ConfirmDialog />

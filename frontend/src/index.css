@@ -1,16 +1,40 @@
+/*
+ * --ink is text and --rule is every line or solid block drawn in ink.
+ * --blue is text and marks; --blue-fill and --band sit behind white text.
+ */
 :root {
   --paper: #fdfdfb;
-  --ink: #121417;
-  --ink-2: #454e5b;
-  --blue: #1d4f9c;
-  --blue-deep: #163e7c;
+  --surface: #ffffff;
   --fill: #edf1f6;
   --fill-2: #f5f7fa;
   --hair: #c9d1dc;
   --ghost: #e1e6ee;
+
+  --ink: #121417;
+  --ink-2: #454e5b;
+  --placeholder: #5f6875;
+  --rule: #121417;
+  --on-rule: #ffffff;
+
+  --band: #1d4f9c;
+  --band-tint: #edf1f6;
+  --band-edge: #121417;
+  --blue: #1d4f9c;
+  --blue-fill: #1d4f9c;
+  --blue-deep: #163e7c;
+  --halo: rgb(29 79 156 / 0.22);
+
   --ok: #1e7a3c;
   --warn: #9a5b00;
   --err: #b3261e;
+  --err-fill: #b3261e;
+  --err-deep: #8f1d17;
+  --lamp-idle: #9aa7b8;
+  --lamp-waking: #d08700;
+  --lamp-up: #1f9d4b;
+
+  --scrollbar: #9aa7b8;
+  --backdrop: rgb(18 20 23 / 0.45);
 
   --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --gutter: clamp(20px, 5vw, 64px);
@@ -25,7 +49,46 @@
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  scrollbar-color: #9aa7b8 var(--fill-2);
+  scrollbar-color: var(--scrollbar) var(--fill-2);
+}
+
+/* Screen only, so a printed page is always dark on white. */
+@media screen {
+  :root[data-theme='dark'] {
+    --paper: #141a23;
+    --surface: #1b222d;
+    --fill: #232d3b;
+    --fill-2: #10151c;
+    --hair: #364254;
+    --ghost: #2a3443;
+
+    --ink: #e8ecf2;
+    --ink-2: #aab5c4;
+    --placeholder: #95a1b2;
+    --rule: #a3afbf;
+    --on-rule: #141a23;
+
+    --band: #1a4588;
+    --band-edge: #0a0e14;
+    --blue: #8db4f2;
+    --blue-fill: #3a70c8;
+    --blue-deep: #2d5dab;
+    --halo: rgb(141 180 242 / 0.3);
+
+    --ok: #6fcb90;
+    --warn: #e3ad50;
+    --err: #f4978e;
+    --err-fill: #c93f35;
+    --err-deep: #a8322a;
+    --lamp-idle: #7f8da1;
+    --lamp-waking: #e09a1f;
+    --lamp-up: #3dbd6a;
+
+    --scrollbar: #5a6980;
+    --backdrop: rgb(4 7 11 / 0.65);
+
+    color-scheme: dark;
+  }
 }
 
 *,
@@ -46,7 +109,7 @@ body {
 }
 
 ::selection {
-  background: var(--blue);
+  background: var(--blue-fill);
   color: #fff;
 }
 
@@ -87,7 +150,7 @@ a:hover {
   gap: clamp(0.9rem, 2vw, 1.5rem);
   min-height: clamp(76px, 9vw, 104px);
   padding: 0.9rem var(--gutter);
-  background: var(--blue);
+  background: var(--band);
   color: #fff;
 }
 
@@ -132,8 +195,15 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.band-lang {
+.band-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-left: auto;
+}
+
+.band-lang,
+.band-theme {
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -145,18 +215,33 @@ a:hover {
   transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 
-.band-lang:hover {
+.band-lang:hover,
+.band-theme:hover {
   background: #fff;
-  color: var(--blue);
+  color: var(--band);
+}
+
+.band-theme {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 2.25rem;
+  padding: 0 0.6rem;
+}
+
+.band-theme svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
 }
 
 .band-nav {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--blue);
+  background: var(--band);
   border-top: 1px solid rgb(255 255 255 / 0.3);
-  border-bottom: 3px solid var(--ink);
+  border-bottom: 3px solid var(--band-edge);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -211,13 +296,13 @@ a:hover {
   margin: 0.3rem 0 0.3rem 0.5rem;
   padding: 0.3rem 0.9rem;
   background: #fff;
-  color: var(--blue);
+  color: var(--band);
   font-weight: 700;
 }
 
 .band-nav .nav-contact:hover {
   text-decoration: none;
-  background: var(--fill);
+  background: var(--band-tint);
 }
 
 .nav-num {
@@ -263,7 +348,7 @@ a:hover {
   display: grid;
   gap: 2rem clamp(32px, 5vw, 72px);
   padding: clamp(32px, 5vw, 56px) 0 clamp(36px, 5vw, 56px);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--rule);
 }
 
 @media (min-width: 960px) {
@@ -294,14 +379,14 @@ a:hover {
 
 
 .contact-panel {
-  border: 1.5px solid var(--ink);
-  background: #fff;
+  border: 1.5px solid var(--rule);
+  background: var(--surface);
 }
 
 .contact-panel-head {
   padding: 0.55rem 1rem;
-  background: var(--ink);
-  color: #fff;
+  background: var(--rule);
+  color: var(--on-rule);
   font-size: 0.875rem;
   font-weight: 700;
   font-stretch: 85%;
@@ -371,7 +456,7 @@ a:hover {
   gap: 0.75rem;
   padding-bottom: 0.5rem;
   margin-bottom: 1.25rem;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 2px solid var(--rule);
   font-size: 1.125rem;
   font-weight: 750;
   font-stretch: 82%;
@@ -477,7 +562,7 @@ a:hover {
     '. . mail . .';
   padding: clamp(16px, 3cqi, 28px);
   background: var(--fill-2);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--rule);
 }
 
 .sys-node {
@@ -485,8 +570,8 @@ a:hover {
   flex-direction: column;
   gap: 0.15rem;
   padding: 0.7rem 0.8rem;
-  background: #fff;
-  border: 1.5px solid var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--rule);
   min-width: 0;
 }
 
@@ -518,7 +603,7 @@ a:hover {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #9aa7b8;
+  background: var(--lamp-idle);
   flex: none;
   transition: background-color 300ms ease-out;
 }
@@ -528,7 +613,7 @@ a:hover {
 }
 
 [data-api='waking'] .sys-dot {
-  background: #d08700;
+  background: var(--lamp-waking);
   animation: blink 1.2s ease-in-out infinite;
 }
 
@@ -537,7 +622,7 @@ a:hover {
 }
 
 [data-api='up'] .sys-dot {
-  background: #1f9d4b;
+  background: var(--lamp-up);
 }
 
 [data-api='down'] .sys-status {
@@ -732,8 +817,8 @@ a:hover {
   font: inherit;
   font-size: 1rem;
   color: var(--ink);
-  background: #fff;
-  border: 1.5px solid var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--rule);
   border-radius: 0;
   padding: 0.65rem 0.75rem;
   width: 100%;
@@ -754,7 +839,7 @@ a:hover {
 .field textarea:focus-visible {
   outline: none;
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgb(29 79 156 / 0.22);
+  box-shadow: 0 0 0 3px var(--halo);
 }
 
 .field [aria-invalid='true'] {
@@ -804,8 +889,8 @@ a:hover {
   font-weight: 700;
   font-size: 1rem;
   color: #fff;
-  background: var(--blue);
-  border: 1.5px solid var(--blue);
+  background: var(--blue-fill);
+  border: 1.5px solid var(--blue-fill);
   border-radius: 0;
   padding: 0.75rem 1.4rem;
   cursor: pointer;
@@ -830,13 +915,13 @@ a:hover {
 .btn-quiet {
   color: var(--ink);
   background: transparent;
-  border-color: var(--ink);
+  border-color: var(--rule);
 }
 
 .btn-quiet:hover {
-  color: #fff;
-  background: var(--ink);
-  border-color: var(--ink);
+  color: var(--on-rule);
+  background: var(--rule);
+  border-color: var(--rule);
 }
 
 .contact-done:focus {
@@ -918,8 +1003,8 @@ a:hover {
 .spec {
   width: 100%;
   border-collapse: collapse;
-  border-top: 1.5px solid var(--ink);
-  border-bottom: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--rule);
+  border-bottom: 1.5px solid var(--rule);
   font-size: 0.9375rem;
 }
 
@@ -975,7 +1060,7 @@ a:hover {
   display: grid;
   justify-items: center;
   background: var(--fill-2);
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--rule);
 }
 
 /* The width sets the height, so a tall phone screenshot is capped without cropping. */
@@ -1018,8 +1103,8 @@ a:hover {
 /* Experience and education rows */
 
 .rows {
-  border-top: 1.5px solid var(--ink);
-  border-bottom: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--rule);
+  border-bottom: 1.5px solid var(--rule);
 }
 
 .rows-head,
@@ -1134,7 +1219,7 @@ a:hover {
 .portrait {
   width: 100%;
   height: auto;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--rule);
   display: block;
 }
 
@@ -1166,7 +1251,7 @@ a:hover {
   content: '';
   flex-basis: 100%;
   height: 2px;
-  background: var(--ink);
+  background: var(--rule);
   margin-bottom: 0.75rem;
 }
 
@@ -1210,5 +1295,43 @@ a:hover {
 
   .contact-form {
     gap: 0.75rem;
+  }
+}
+
+/* Small phones: make room for both switches beside the title */
+@media (max-width: 430px) {
+  .band-theme {
+    padding-inline: 0.4rem;
+  }
+}
+
+@media (max-width: 385px) {
+  .band {
+    gap: 0.5rem;
+  }
+
+  .band-id {
+    padding-left: 0.5rem;
+  }
+
+  .band-lang {
+    padding-inline: 0.55rem;
+  }
+}
+
+@media (max-width: 370px) {
+  .band-sub {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 355px) {
+  .band-mark {
+    display: none;
+  }
+
+  .band-id {
+    padding-left: 0;
+    border-left: 0;
   }
 }

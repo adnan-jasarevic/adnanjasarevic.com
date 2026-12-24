@@ -19,8 +19,8 @@ html:has(.admin) {
   top: -4rem;
   z-index: 30;
   padding: 0.6rem 1rem;
-  background: #fff;
-  border: 1.5px solid var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--rule);
 }
 
 .a-skip:focus {
@@ -49,8 +49,11 @@ html:has(.admin) {
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-left: auto;
   font-size: 0.875rem;
+}
+
+.a-account > span {
+  margin-left: 0.5rem;
 }
 
 .a-account .band-lang {
@@ -74,7 +77,7 @@ html:has(.admin) {
 .a-unread {
   padding: 0 0.4rem;
   background: #fff;
-  color: var(--blue);
+  color: var(--band);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -85,7 +88,7 @@ html:has(.admin) {
   align-items: baseline;
   gap: 0.25rem 1.25rem;
   padding: 0.6rem max(var(--gutter), calc((100% - 1240px) / 2 + var(--gutter)));
-  background: #fff;
+  background: var(--surface);
   border-bottom: 1.5px solid currentColor;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -192,7 +195,7 @@ html:has(.admin) {
 
 .a-filter {
   display: flex;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--rule);
 }
 
 .a-filter a {
@@ -209,8 +212,8 @@ html:has(.admin) {
 }
 
 .a-filter a[aria-current] {
-  background: var(--ink);
-  color: #fff;
+  background: var(--rule);
+  color: var(--on-rule);
 }
 
 .a-note,
@@ -259,13 +262,13 @@ html:has(.admin) {
 }
 
 .a-btn-danger {
-  background: var(--err);
-  border-color: var(--err);
+  background: var(--err-fill);
+  border-color: var(--err-fill);
 }
 
 .a-btn-danger:hover {
-  background: #8f1d17;
-  border-color: #8f1d17;
+  background: var(--err-deep);
+  border-color: var(--err-deep);
 }
 
 .btn[aria-disabled='true'] {
@@ -323,8 +326,8 @@ html:has(.admin) {
 .a-rows {
   list-style: none;
   padding: 0;
-  border-top: 1.5px solid var(--ink);
-  border-bottom: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--rule);
+  border-bottom: 1.5px solid var(--rule);
 }
 
 .a-rows > li + li {
@@ -499,8 +502,8 @@ html:has(.admin) {
   margin: 0;
   padding: 0;
   border: 0;
-  border-top: 1.5px solid var(--ink);
-  border-bottom: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--rule);
+  border-bottom: 1.5px solid var(--rule);
 }
 
 .a-sheet-head,
@@ -593,14 +596,14 @@ html:has(.admin) {
 }
 
 .admin .field ::placeholder {
-  color: #5f6875;
+  color: var(--placeholder);
 }
 
 .admin .field select {
   font: inherit;
   color: var(--ink);
-  background-color: #fff;
-  border: 1.5px solid var(--ink);
+  background-color: var(--surface);
+  border: 1.5px solid var(--rule);
   border-radius: 0;
 }
 
@@ -611,7 +614,7 @@ html:has(.admin) {
 .admin .field select:focus-visible {
   outline: none;
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgb(29 79 156 / 0.22);
+  box-shadow: 0 0 0 3px var(--halo);
 }
 
 .admin .field select[aria-invalid='true'] {
@@ -728,7 +731,7 @@ html:has(.admin) {
   max-width: min(100%, 36rem);
   height: auto;
   max-height: 30rem;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--rule);
 }
 
 .a-shot .field {
@@ -746,13 +749,13 @@ html:has(.admin) {
   width: min(30rem, calc(100vw - 2rem));
   padding: 1.25rem;
   color: var(--ink);
-  background: #fff;
-  border: 1.5px solid var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--rule);
   overscroll-behavior: contain;
 }
 
 .a-dialog::backdrop {
-  background: rgb(18 20 23 / 0.45);
+  background: var(--backdrop);
 }
 
 .a-dialog h2 {
