@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { Theme } from './theme'
 
 export type Lang = 'en' | 'bs'
 
@@ -11,6 +12,7 @@ const en = {
   rev: 'Rev',
   langSwitch: 'Bosanski',
   langSwitchLabel: 'Bosanski: prikaži stranicu na bosanskom',
+  themeSwitch: (to: Theme): string => (to === 'dark' ? 'Switch to the dark theme' : 'Switch to the light theme'),
   navLabel: 'Sections',
   nav: {
     features: 'Features',
@@ -138,6 +140,7 @@ const bs: Strings = {
   rev: 'Rev',
   langSwitch: 'English',
   langSwitchLabel: 'English: show the page in English',
+  themeSwitch: (to: Theme): string => (to === 'dark' ? 'Uključi tamnu temu' : 'Uključi svijetlu temu'),
   navLabel: 'Sekcije',
   nav: {
     features: 'Vještine',
